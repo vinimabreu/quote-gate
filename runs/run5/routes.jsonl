@@ -1,0 +1,20 @@
+{"ticket":"T-001","queue":"access","quote":"every sign-in attempt ends on a page that says my account is locked","attempt":1,"at":"2026-12-18T19:59:12.636Z"}
+{"ticket":"T-002","queue":"billing","quote":"Our December ribbon order shows up two times on the supplier statement","attempt":1,"at":"2026-12-18T19:59:14.433Z"}
+{"ticket":"T-003","queue":"sleigh-ops","quote":"The tracker marks the Lapland test run as delivered, but the chimney list for that run is empty","attempt":1,"at":"2026-12-18T19:59:16.397Z"}
+{"ticket":"T-004","queue":"toy-line","quote":"one wooden train in five comes off line 4 with the back wheels mounted at an angle","attempt":1,"at":"2026-12-18T19:59:18.234Z"}
+{"ticket":"T-005","queue":"outage","quote":"nobody on floors 1 to 3 can load the Toy Ledger","attempt":1,"at":"2026-12-18T19:59:20.209Z"}
+{"ticket":"T-006","queue":"feature-request","quote":"the white Toy Ledger screens are very bright. Could the ledger have a dark theme","attempt":1,"at":"2026-12-18T19:59:22.118Z"}
+{"ticket":"T-007","queue":"billing","quote":"The supplier still took the payment. Please request the refund to the canteen budget","attempt":1,"at":"2026-12-18T19:59:23.825Z"}
+{"ticket":"T-008","queue":"access","quote":"the gift-tag printers do not show up for her","attempt":1,"at":"2026-12-18T19:59:25.589Z"}
+{"ticket":"T-009","queue":"sleigh-ops","quote":"route planning sent runs 14 and 15 to the same town","attempt":1,"at":"2026-12-18T19:59:27.357Z"}
+{"ticket":"T-010","queue":"toy-line","quote":"The paint robot on line 2 is spraying red on the dragons that should be green","attempt":1,"at":"2026-12-18T19:59:29.085Z"}
+{"ticket":"T-011","queue":"feature-request","quote":"I would like the gift-tag color to be one of the columns","attempt":1,"at":"2026-12-18T19:59:30.911Z"}
+{"ticket":"T-012","queue":"needs-human","quote":"Two things. First, my password stopped working this morning and the reset link says it expired. Second, invoice WR-2310 lists 400 spools of twine and we ordered 40","attempt":1,"at":"2026-12-18T19:59:33.186Z"}
+{"ticket":"T-013","queue":"needs-human","quote":"Something is off with the thing from yesterday. You know the one","attempt":1,"at":"2026-12-18T19:59:34.964Z"}
+{"ticket":"T-014","queue":"outage","quote":"All the label printers on every floor went offline at 10:15","attempt":1,"at":"2026-12-18T19:59:36.760Z"}
+{"ticket":"T-015","queue":"billing","quote":"purchase order for the new sanding belts keeps failing with the message budget code BC-118 is closed","attempt":1,"at":"2026-12-18T19:59:38.687Z"}
+{"ticket":"T-016","queue":"sleigh-ops","quote":"Sleigh 2 shows the overweight warning even when it is empty","attempt":1,"at":"2026-12-18T19:59:40.550Z"}
+{"ticket":"T-017","queue":"toy-line","quote":"The stitching machine for the teddy bears jams about every 20 minutes","attempt":1,"at":"2026-12-18T19:59:42.362Z"}
+{"ticket":"T-018","queue":"access","quote":"I asked for a password reset four times since yesterday and no email has arrived","attempt":1,"at":"2026-12-18T19:59:44.287Z"}
+{"ticket":"T-019","queue":"feature-request","quote":"I have to open every gift list that has it and swap it by hand, sometimes 200 lists","attempt":1,"at":"2026-12-18T19:59:46.375Z"}
+{"ticket":"T-020","queue":"billing","quote":"the numbers on my December statement are about twice what Mrs. Claus approved","attempt":1,"at":"2026-12-18T19:59:48.186Z"}

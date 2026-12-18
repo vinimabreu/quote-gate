@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// Re-checks every route from scratch, without trusting route.mjs, and writes the queues.
+// Usage, from the folder that holds tickets/ and queues.json:
+//   node skills/quote-gate/verify.mjs
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { checkRoute, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl } from "./gate.mjs";
+
+const root = process.env.QUOTE_GATE_ROOT ?? process.cwd();
+const outDir = path.join(root, "out");
+const tickets = loadTickets(path.join(root, "tickets"));
+const queues = loadQueues(path.join(root, "queues.json"));
+const routes = readJsonl(path.join(outDir, "routes.jsonl"));
+const attempts = readJsonl(path.join(outDir, "attempts.jsonl"));
+
+// Rejections per ticket, counted from attempts.jsonl rather than from the route records.
+// Each attempt is checked again in order, so a "rejected" line counts only if the gate
+// really rejects that quote.
+// A second rejection of an already routed ticket does not count either: route.mjs
+// stops before the gate when a ticket is already routed.
+const rejections = new Map();
+const rejected = [];
+const routedByAttempts = new Set();
+for (const a of attempts) {
+  const reasons = checkRoute(a, { tickets, queues, routed: routedByAttempts });
+  if (!reasons.length) routedByAttempts.add(a.ticket);
+  else if (a.verdict === "rejected" && !routedByAttempts.has(a.ticket)) {
+    rejections.set(a.ticket, (rejections.get(a.ticket) ?? 0) + 1);
+    rejected.push({ ...a, reasons });
+  }
+}
+
+const final = new Map();
+const routed = new Set();
+for (const r of routes) {
+  if (r.queue === "needs-human" && r.quote === null && tickets.has(r.ticket) && !routed.has(r.ticket)) {
+    // Only the gate sends a ticket here without a quote, and only after MAX_ATTEMPTS rejections.
+    const n = rejections.get(r.ticket) ?? 0;
+    const note = n >= MAX_ATTEMPTS ? `gate rejected ${n} quotes` : `failed re-check: only ${n} rejected quotes on record`;
+    final.set(r.ticket, { queue: "needs-human", quote: null, note });
+    routed.add(r.ticket);
+    continue;
+  }
+  const reasons = checkRoute(r, { tickets, queues, routed });
+  if (reasons.length) {
+    if (tickets.has(r.ticket) && !routed.has(r.ticket)) {
+      final.set(r.ticket, { queue: "needs-human", quote: null, note: `failed re-check: ${reasons.join("; ")}` });
+      routed.add(r.ticket);
+    }
+    continue;
+  }
+  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: rejections.has(r.ticket) ? "accepted on the second quote" : "" });
+  routed.add(r.ticket);
+}
+for (const id of tickets.keys()) {
+  if (!final.has(id)) final.set(id, { queue: "needs-human", quote: null, note: "never routed" });
+}
+
+const order = Object.keys(queues);
+const byQueue = Object.fromEntries(order.map((q) => [q, []]));
+for (const [id, f] of [...final].sort()) byQueue[f.queue].push({ id, ...f });
+
+const cell = (s) => String(s ?? "").replace(/\|/g, "\\|");
+const lines = [
+  "# quote-gate report",
+  "",
+  `${tickets.size} tickets. ${attempts.length} proposed routes, ${rejected.length} rejected by the gate.`,
+  "",
+  "| Queue | Tickets |",
+  "|---|---|",
+  ...order.map((q) => `| ${q} | ${byQueue[q].length} |`),
+  "",
+  "| Ticket | Queue | Quote | Note |",
+  "|---|---|---|---|",
+  ...[...final].sort().map(([id, f]) => `| ${id} | ${f.queue} | ${cell(f.quote)} | ${cell(f.note)} |`),
+  "",
+];
+if (rejected.length) {
+  lines.push("## Rejected quotes", "", "| Ticket | Queue | Quote | Reason |", "|---|---|---|---|");
+  for (const a of rejected) lines.push(`| ${a.ticket} | ${cell(a.queue)} | ${cell(a.quote)} | ${cell(a.reasons.join("; "))} |`);
+  lines.push("");
+}
+
+const queueDir = path.join(outDir, "queues");
+rmSync(queueDir, { recursive: true, force: true });
+mkdirSync(queueDir, { recursive: true });
+for (const q of order) {
+  const body = byQueue[q].map((t) => `- ${t.id}: ${tickets.get(t.id).subject}${t.quote ? `\n  > ${t.quote}` : `\n  (${t.note})`}`);
+  writeFileSync(path.join(queueDir, `${q}.md`), [`# ${q}`, "", ...(body.length ? body : ["(empty)"]), ""].join("\n"));
+}
+writeFileSync(path.join(outDir, "report.md"), lines.join("\n"));
+
+console.log(`${tickets.size} tickets, ${attempts.length} proposed routes, ${rejected.length} rejected by the gate.`);
+for (const q of order) console.log(`${q.padEnd(16)} ${String(byQueue[q].length).padStart(2)}  ${byQueue[q].map((t) => t.id).join(" ")}`);
+console.log(`Report: out/report.md. Queues: out/queues/.`);

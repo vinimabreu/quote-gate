@@ -1,0 +1,9 @@
+{
+  "access": "Sign-in problems, passwords, two-factor, locked accounts, missing permissions or groups.",
+  "billing": "Invoices, duplicate or wrong charges, refunds, budget codes, purchase orders.",
+  "sleigh-ops": "Sleigh runs, dispatch, tracking, reindeer GPS, hangar and sleigh equipment.",
+  "toy-line": "Machines and defects on a production line.",
+  "outage": "A shared system or device is down for many people at once, right now.",
+  "feature-request": "Something that works as designed but should work better or do more.",
+  "needs-human": "Two unrelated problems in one ticket, no clear problem, or anything you cannot route with a quote."
+}

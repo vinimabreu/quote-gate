@@ -1,0 +1,21 @@
+{"ticket":"T-001","queue":"access","quote":"every sign-in attempt ends on a page that says my account is locked","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:39.596Z"}
+{"ticket":"T-002","queue":"billing","quote":"Our December ribbon order shows up two times on the supplier statement","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:41.399Z"}
+{"ticket":"T-003","queue":"sleigh-ops","quote":"The tracker marks the Lapland test run as delivered, but the chimney list for that run is empty","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:43.232Z"}
+{"ticket":"T-004","queue":"toy-line","quote":"one wooden train in five comes off line 4 with the back wheels mounted at an angle","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:45.242Z"}
+{"ticket":"T-005","queue":"outage","quote":"nobody on floors 1 to 3 can load the Toy Ledger","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:47.034Z"}
+{"ticket":"T-006","queue":"feature-request","quote":"Could the ledger have a dark theme we can turn on?","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:48.785Z"}
+{"ticket":"T-007","queue":"billing","quote":"The supplier still took the payment","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:50.471Z"}
+{"ticket":"T-008","queue":"access","quote":"the gift-tag printers do not show up for her","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:52.198Z"}
+{"ticket":"T-009","queue":"sleigh-ops","quote":"route planning sent runs 14 and 15 to the same town","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:54.001Z"}
+{"ticket":"T-010","queue":"toy-line","quote":"The paint robot on line 2 is spraying red on the dragons that should be green","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:55.871Z"}
+{"ticket":"T-011","queue":"feature-request","quote":"I would like the gift-tag color to be one of the columns","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:57.862Z"}
+{"ticket":"T-012","queue":"needs-human","quote":"my password stopped working this morning","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:56:59.641Z"}
+{"ticket":"T-013","queue":"needs-human","quote":"Something is off with the thing from yesterday","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:01.418Z"}
+{"ticket":"T-014","queue":"outage","quote":"All the label printers on every floor went offline","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:03.241Z"}
+{"ticket":"T-015","queue":"billing","quote":"purchase order for the new sanding belts keeps failing","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:05.070Z"}
+{"ticket":"T-016","queue":"sleigh-ops","quote":"Sleigh 2 shows the overweight warning even when it is empty","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:07.102Z"}
+{"ticket":"T-07","queue":"toy-line","quote":"The stitching machine for the teddy bears jams about every 20 minutes","attempt":1,"verdict":"rejected","reasons":["unknown ticket \"T-07\""],"at":"2026-12-18T19:57:09.112Z"}
+{"ticket":"T-017","queue":"toy-line","quote":"The stitching machine for the teddy bears jams about every 20 minutes","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:10.622Z"}
+{"ticket":"T-018","queue":"access","quote":"I asked for a password reset four times since yesterday and no email has arrived","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:12.711Z"}
+{"ticket":"T-019","queue":"feature-request","quote":"select many lists and replace the toy in all of them in one step","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:14.803Z"}
+{"ticket":"T-020","queue":"billing","quote":"the numbers on my December statement are about twice what Mrs. Claus approved","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T19:57:16.844Z"}

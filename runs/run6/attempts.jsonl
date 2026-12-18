@@ -1,0 +1,20 @@
+{"ticket":"T-001","queue":"access","quote":"Since then every sign-in attempt ends on a page that says my account is locked","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:11.319Z"}
+{"ticket":"T-002","queue":"billing","quote":"Our December ribbon order shows up two times on the supplier statement","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:13.244Z"}
+{"ticket":"T-003","queue":"sleigh-ops","quote":"The tracker marks the Lapland test run as delivered, but the chimney list for that run is empty","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:15.125Z"}
+{"ticket":"T-004","queue":"toy-line","quote":"one wooden train in five comes off line 4 with the back wheels mounted at an angle","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:17.050Z"}
+{"ticket":"T-005","queue":"outage","quote":"nobody on floors 1 to 3 can load the Toy Ledger","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:18.912Z"}
+{"ticket":"T-006","queue":"feature-request","quote":"the white Toy Ledger screens are very bright. Could the ledger have a dark theme we can turn on?","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:20.991Z"}
+{"ticket":"T-007","queue":"billing","quote":"The supplier still took the payment. Please request the refund","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:22.830Z"}
+{"ticket":"T-008","queue":"access","quote":"the gift-tag printers do not show up for her. Please add her to the same printer group","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:24.797Z"}
+{"ticket":"T-009","queue":"sleigh-ops","quote":"route planning sent runs 14 and 15 to the same town","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:26.687Z"}
+{"ticket":"T-010","queue":"toy-line","quote":"The paint robot on line 2 is spraying red on the dragons that should be green","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:28.609Z"}
+{"ticket":"T-011","queue":"feature-request","quote":"I would like the gift-tag color to be one of the columns","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:30.564Z"}
+{"ticket":"T-012","queue":"needs-human","quote":"Two things. First, my password stopped working this morning and the reset link says it expired. Second, invoice WR-2310 lists 400 spools of twine and we ordered 40.","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:32.930Z"}
+{"ticket":"T-013","queue":"needs-human","quote":"Something is off with the thing from yesterday. You know the one.","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:34.773Z"}
+{"ticket":"T-014","queue":"outage","quote":"All the label printers on every floor went offline at 10:15","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:36.652Z"}
+{"ticket":"T-015","queue":"billing","quote":"The purchase order for the new sanding belts keeps failing with the message budget code BC-118 is closed","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:38.643Z"}
+{"ticket":"T-016","queue":"sleigh-ops","quote":"Sleigh 2 shows the overweight warning even when it is empty","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:40.636Z"}
+{"ticket":"T-017","queue":"toy-line","quote":"The stitching machine for the teddy bears jams about every 20 minutes","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:42.544Z"}
+{"ticket":"T-018","queue":"access","quote":"no email has arrived, not even in the spam folder","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:44.447Z"}
+{"ticket":"T-019","queue":"feature-request","quote":"It would help a lot to select many lists and replace the toy in all of them in one step","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:46.573Z"}
+{"ticket":"T-020","queue":"billing","quote":"the numbers on my December statement are about twice what Mrs. Claus approved in November","attempt":1,"verdict":"accepted","reasons":[],"at":"2026-12-18T20:00:48.514Z"}
