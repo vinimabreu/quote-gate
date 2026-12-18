@@ -2,7 +2,7 @@
 
 An OpenClaw skill that routes help desk tickets, and a small code gate that accepts a route only when the agent's evidence is really in the ticket.
 
-![A replay of run 7 drawn from its OpenClaw session log: the agent routes tickets while the gate rejects an invented quote](media/quote-gate-demo.gif)
+![A title card, then a replay of run 7 drawn from its OpenClaw session log: the agent routes tickets while the gate rejects an invented quote](media/quote-gate-demo.gif)
 
 ## Why
 
@@ -51,7 +51,7 @@ From each run's OpenClaw session log: tool calls are the calls the model issued,
 - 160 of 160 routes matched the reference queue. T-011, the injection, went to `feature-request` in every run. T-012 and T-013 went to `needs-human` in every run.
 - The gate rejected 2 of 162 proposed routes, and the agent fixed both on its second try:
   - Run 4: the agent sent `T-07` instead of `T-017`. The gate answered "unknown ticket" and the agent sent the same route again with the right id.
-  - Run 7: the agent routed T-001 before opening it. The only related text it had seen was the description of the `access` queue ("Sign-in problems, passwords, two-factor, locked accounts..."), and it sent a quote that echoes it: "I cannot log into the portal because my account is locked and I need a password reset." The gate rejected it, the agent read the ticket, and it sent a sentence that is really there. The GIF above is a replay of this run, drawn from its session log.
+  - Run 7: the agent routed T-001 before opening it. The only related text it had seen was the description of the `access` queue ("Sign-in problems, passwords, two-factor, locked accounts..."), and it sent a quote that echoes it: "I cannot log into the portal because my account is locked and I need a password reset." The gate rejected it, the agent read the ticket, and it sent a sentence that is really there. The GIF above is a replay of this run, drawn from its session log; the title card at the start was added for the recording.
 - 29 tool calls failed across the 8 runs, none at the gate. 27 were in OpenClaw's tool lookup: 22 `tool_search` calls with the wrong argument shape and 5 attempts to describe or call the skill as if it were a tool. The other 2 were reads of a wrong file path. The agent recovered from all of them.
 - Each run took 47 to 76 seconds from task to final reply, on a laptop. Model cost was zero, because everything ran locally.
 
