@@ -171,7 +171,9 @@ test("the log records the hash of gate.mjs, and verify.mjs says when it changed"
   run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
   run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
   const hash = createHash("sha256").update(readFileSync(path.join(SKILL, "gate.mjs"))).digest("hex");
-  assert.equal(jsonl(path.join(dir, "out", "attempts.jsonl"))[0].rules_sha256, hash);
+  const queuesHash = createHash("sha256").update(readFileSync(path.join(dir, "queues.json"))).digest("hex");
+  const [attempt] = jsonl(path.join(dir, "out", "attempts.jsonl"));
+  assert.deepEqual([attempt.rules_sha256, attempt.queues_sha256], [hash, queuesHash]);
   const file = path.join(dir, "out", "routes.jsonl");
   const [first, second] = jsonl(file);
   assert.equal(first.rules_sha256, hash);
@@ -180,4 +182,33 @@ test("the log records the hash of gate.mjs, and verify.mjs says when it changed"
   const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
   assert.match(report, /\| T-005 \| outage \| [^|]+ \| gate.mjs changed after this route \|/);
   assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
+});
+
+test("the report header names the rules it used and how many routes were recorded with them", () => {
+  const dir = sandbox();
+  const short = (file) => createHash("sha256").update(readFileSync(file)).digest("hex").slice(0, 12);
+  const queues = path.join(dir, "queues.json");
+  const report = () => {
+    assert.equal(run(dir, "verify.mjs").status, 0);
+    return readFileSync(path.join(dir, "out", "report.md"), "utf8");
+  };
+  const header = (n) => `Re-checked with gate.mjs \`${short(path.join(SKILL, "gate.mjs"))}\` and queues.json \`${short(queues)}\`. ${n} of 2 routes were recorded with these same two files.`;
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
+  assert.ok(report().includes(header(2)));
+
+  // Rename a queue: gate.mjs is the same, and a route that passed no longer does.
+  writeFileSync(queues, readFileSync(queues, "utf8").replace('"outage"', '"incident"'));
+  const after = report();
+  assert.ok(after.includes(header(0)));
+  assert.match(after, /\| T-005 \| needs-human \|  \| failed re-check: unknown queue "outage"[^|]*; queues.json changed after this route \|/);
+  assert.match(after, /\| T-017 \| toy-line \| [^|]+ \| queues.json changed after this route \|/);
+
+  // A log from before these fields has no hash, so it is not counted as the same rules.
+  const file = path.join(dir, "out", "routes.jsonl");
+  const old = jsonl(file).map(({ rules_sha256, queues_sha256, ...r }) => JSON.stringify(r));
+  writeFileSync(file, `${old.join("\n")}\n`);
+  const bare = report();
+  assert.ok(bare.includes(header(0)));
+  assert.doesNotMatch(bare, /changed after this route/);
 });

@@ -2,11 +2,11 @@
 // Proposes one route. Usage, from the folder that holds tickets/ and queues.json:
 //   node skills/quote-gate/route.mjs <ticket-id> <queue> <quote...>
 // Accepted routes go to out/routes.jsonl. Every attempt goes to out/attempts.jsonl.
-// Both records carry the hash of the ticket file and of gate.mjs as they were at the check.
+// Both records carry the hashes of the ticket file, gate.mjs and queues.json as they were at the check.
 // After MAX_ATTEMPTS rejected quotes the ticket is sent to needs-human.
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { checkRoute, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
+import { checkRoute, hashFile, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
 
 const root = process.env.QUOTE_GATE_ROOT ?? process.cwd();
 const outDir = path.join(root, "out");
@@ -31,7 +31,11 @@ const rejectedBefore = attempts.filter((a) => a.ticket === ticket && a.verdict =
 // id, this one keeps that id, so a fixed typo is not read as a clean first try.
 const last = attempts.at(-1);
 const afterUnknown = last?.verdict === "rejected" && !tickets.has(last.ticket) ? { after_unknown_id: last.ticket } : {};
-const hash = { ...(tickets.has(ticket) && { ticket_sha256: tickets.get(ticket).sha256 }), rules_sha256: RULES_SHA256 };
+const hash = {
+  ...(tickets.has(ticket) && { ticket_sha256: tickets.get(ticket).sha256 }),
+  rules_sha256: RULES_SHA256,
+  queues_sha256: hashFile(path.join(root, "queues.json")),
+};
 const at = new Date().toISOString();
 const write = (file, record) => appendFileSync(file, `${JSON.stringify(record)}\n`);
 

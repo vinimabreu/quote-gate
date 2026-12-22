@@ -4,12 +4,13 @@
 //   node skills/quote-gate/verify.mjs
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { checkRoute, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
+import { checkRoute, hashFile, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
 
 const root = process.env.QUOTE_GATE_ROOT ?? process.cwd();
 const outDir = path.join(root, "out");
 const tickets = loadTickets(path.join(root, "tickets"));
 const queues = loadQueues(path.join(root, "queues.json"));
+const queuesHash = hashFile(path.join(root, "queues.json"));
 const routes = readJsonl(path.join(outDir, "routes.jsonl"));
 const attempts = readJsonl(path.join(outDir, "attempts.jsonl"));
 
@@ -32,12 +33,13 @@ for (const a of attempts) {
 
 // A route recorded with a hash that no longer matches means the ticket file was edited since.
 // Routes without a hash (older logs) are checked as before.
-// The same goes for the rules: another hash of gate.mjs means another version checked the route.
+// The same goes for the rules, which are gate.mjs plus the queue names in queues.json.
 const join = (...parts) => parts.filter(Boolean).join("; ");
 const changed = (r) =>
   join(
     r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 && "the ticket file changed after this route",
     r.rules_sha256 && r.rules_sha256 !== RULES_SHA256 && "gate.mjs changed after this route",
+    r.queues_sha256 && r.queues_sha256 !== queuesHash && "queues.json changed after this route",
   );
 
 // route.mjs logs an accepted attempt for every route it accepts. A route without one was not
@@ -79,11 +81,14 @@ const order = Object.keys(queues);
 const byQueue = Object.fromEntries(order.map((q) => [q, []]));
 for (const [id, f] of [...final].sort()) byQueue[f.queue].push({ id, ...f });
 
+const sameRules = routes.filter((r) => r.rules_sha256 === RULES_SHA256 && r.queues_sha256 === queuesHash).length;
 const cell = (s) => String(s ?? "").replace(/\|/g, "\\|");
 const lines = [
   "# quote-gate report",
   "",
   `${tickets.size} tickets. ${attempts.length} proposed routes, ${rejected.length} rejected by the gate.`,
+  "",
+  `Re-checked with gate.mjs \`${RULES_SHA256.slice(0, 12)}\` and queues.json \`${queuesHash.slice(0, 12)}\`. ${sameRules} of ${routes.length} routes were recorded with these same two files.`,
   "",
   "| Queue | Tickets |",
   "|---|---|",
