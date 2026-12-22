@@ -192,7 +192,7 @@ test("the report header names the rules it used and how many routes were recorde
     assert.equal(run(dir, "verify.mjs").status, 0);
     return readFileSync(path.join(dir, "out", "report.md"), "utf8");
   };
-  const header = (n) => `Re-checked with gate.mjs \`${short(path.join(SKILL, "gate.mjs"))}\` and queues.json \`${short(queues)}\`. ${n} of 2 routes were recorded with these same two files.`;
+  const header = (n) => `Re-checked by verify.mjs \`${short(path.join(SKILL, "verify.mjs"))}\` with gate.mjs \`${short(path.join(SKILL, "gate.mjs"))}\` and queues.json \`${short(queues)}\`. ${n} of 2 routes were recorded with the same gate.mjs and queues.json.`;
   run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
   run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
   assert.ok(report().includes(header(2)));
@@ -211,4 +211,27 @@ test("the report header names the rules it used and how many routes were recorde
   const bare = report();
   assert.ok(bare.includes(header(0)));
   assert.doesNotMatch(bare, /changed after this route/);
+});
+
+test("an edited verify.mjs shows in the report header and does not change the route count", () => {
+  const dir = sandbox();
+  const skill = path.join(dir, "skill");
+  cpSync(SKILL, skill, { recursive: true });
+  const verify = path.join(skill, "verify.mjs");
+  const header = () => {
+    const r = spawnSync(process.execPath, [verify], { cwd: dir, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
+    const m = /by verify\.mjs `(\w{12})` with gate\.mjs `(\w{12})` and queues\.json `(\w{12})`\. (\d+) of (\d+) routes/.exec(report);
+    assert.ok(m, report);
+    return m.slice(1);
+  };
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  const before = header();
+  writeFileSync(verify, `${readFileSync(verify, "utf8")}// edited\n`);
+  const after = header();
+  assert.equal(after[0], createHash("sha256").update(readFileSync(verify)).digest("hex").slice(0, 12));
+  assert.notEqual(after[0], before[0]);
+  assert.deepEqual(after.slice(1), before.slice(1));
+  assert.deepEqual(after.slice(3), ["1", "1"]);
 });

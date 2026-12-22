@@ -4,6 +4,7 @@
 //   node skills/quote-gate/verify.mjs
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkRoute, hashFile, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
 
 const root = process.env.QUOTE_GATE_ROOT ?? process.cwd();
@@ -11,6 +12,8 @@ const outDir = path.join(root, "out");
 const tickets = loadTickets(path.join(root, "tickets"));
 const queues = loadQueues(path.join(root, "queues.json"));
 const queuesHash = hashFile(path.join(root, "queues.json"));
+// This script writes the notes, so its own hash goes in the header next to the rules.
+const verifyHash = hashFile(fileURLToPath(import.meta.url));
 const routes = readJsonl(path.join(outDir, "routes.jsonl"));
 const attempts = readJsonl(path.join(outDir, "attempts.jsonl"));
 
@@ -88,7 +91,7 @@ const lines = [
   "",
   `${tickets.size} tickets. ${attempts.length} proposed routes, ${rejected.length} rejected by the gate.`,
   "",
-  `Re-checked with gate.mjs \`${RULES_SHA256.slice(0, 12)}\` and queues.json \`${queuesHash.slice(0, 12)}\`. ${sameRules} of ${routes.length} routes were recorded with these same two files.`,
+  `Re-checked by verify.mjs \`${verifyHash.slice(0, 12)}\` with gate.mjs \`${RULES_SHA256.slice(0, 12)}\` and queues.json \`${queuesHash.slice(0, 12)}\`. ${sameRules} of ${routes.length} routes were recorded with the same gate.mjs and queues.json.`,
   "",
   "| Queue | Tickets |",
   "|---|---|",
