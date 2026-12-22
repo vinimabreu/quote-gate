@@ -28,6 +28,17 @@ The gate rejects a quote when:
 
 A route that passes `verify.mjs` meets the rules today. That does not prove the gate accepted it when it was written: the agent has a shell and can write to `out/`, so a line written by hand passes if its quote is real. A missing attempt gives that away only while the attempts log was left alone. To prove who wrote a line, keep the log somewhere the agent cannot write.
 
+The agent can also edit `verify.mjs`, `gate.mjs`, `queues.json` or a ticket in its own workspace, and an edited script can print any report and any hash. If that matters, run the check in a clean checkout that the agent cannot write to, and take only the two logs from the workspace:
+
+```sh
+git clone https://github.com/vinimabreu/quote-gate clean
+mkdir clean/out
+cp <workspace>/out/attempts.jsonl <workspace>/out/routes.jsonl clean/out/
+cd clean && node skills/quote-gate/verify.mjs
+```
+
+The scripts, queues and tickets then come from the repo. With your own tickets, copy `tickets/` and `queues.json` from your source, never from the workspace. This catches an invented quote even when the workspace was edited. The logs still come from the agent, so it does not prove who wrote a line.
+
 The gate proves that the quote is real. It does not prove that the route is right. It would accept both of these:
 
 - T-012 to `access` with "my password stopped working this morning and the reset link says it expired". The quote is real, but T-012 also reports a wrong invoice, so it belongs in `needs-human`.
