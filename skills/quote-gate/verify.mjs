@@ -4,7 +4,7 @@
 //   node skills/quote-gate/verify.mjs
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { checkRoute, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl } from "./gate.mjs";
+import { checkRoute, loadQueues, loadTickets, MAX_ATTEMPTS, readJsonl, RULES_SHA256, trimQuote } from "./gate.mjs";
 
 const root = process.env.QUOTE_GATE_ROOT ?? process.cwd();
 const outDir = path.join(root, "out");
@@ -32,9 +32,22 @@ for (const a of attempts) {
 
 // A route recorded with a hash that no longer matches means the ticket file was edited since.
 // Routes without a hash (older logs) are checked as before.
-const edited = (r) =>
-  r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 ? "the ticket file changed after this route" : "";
+// The same goes for the rules: another hash of gate.mjs means another version checked the route.
 const join = (...parts) => parts.filter(Boolean).join("; ");
+const changed = (r) =>
+  join(
+    r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 && "the ticket file changed after this route",
+    r.rules_sha256 && r.rules_sha256 !== RULES_SHA256 && "gate.mjs changed after this route",
+  );
+
+// route.mjs logs an accepted attempt for every route it accepts. A route without one was not
+// written by it, or the log was cut. The route still passes on its own quote, so this is a note.
+const key = (r) => JSON.stringify([r.ticket, r.queue, trimQuote(r.quote ?? "")]);
+const acceptedAttempts = new Set(attempts.filter((a) => a.verdict === "accepted").map(key));
+const history = (r) => {
+  if (!acceptedAttempts.has(key(r))) return "no accepted attempt in the log";
+  return rejections.has(r.ticket) ? "accepted on the second quote" : "";
+};
 
 const final = new Map();
 const routed = new Set();
@@ -43,19 +56,19 @@ for (const r of routes) {
     // Only the gate sends a ticket here without a quote, and only after MAX_ATTEMPTS rejections.
     const n = rejections.get(r.ticket) ?? 0;
     const note = n >= MAX_ATTEMPTS ? `gate rejected ${n} quotes` : `failed re-check: only ${n} rejected quotes on record`;
-    final.set(r.ticket, { queue: "needs-human", quote: null, note: join(note, edited(r)) });
+    final.set(r.ticket, { queue: "needs-human", quote: null, note: join(note, changed(r)) });
     routed.add(r.ticket);
     continue;
   }
   const reasons = checkRoute(r, { tickets, queues, routed });
   if (reasons.length) {
     if (tickets.has(r.ticket) && !routed.has(r.ticket)) {
-      final.set(r.ticket, { queue: "needs-human", quote: null, note: join(`failed re-check: ${reasons.join("; ")}`, edited(r)) });
+      final.set(r.ticket, { queue: "needs-human", quote: null, note: join(`failed re-check: ${reasons.join("; ")}`, changed(r)) });
       routed.add(r.ticket);
     }
     continue;
   }
-  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: join(rejections.has(r.ticket) && "accepted on the second quote", edited(r)) });
+  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: join(history(r), changed(r)) });
   routed.add(r.ticket);
 }
 for (const id of tickets.keys()) {

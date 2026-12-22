@@ -3,10 +3,13 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const MIN_QUOTE_WORDS = 4;
 export const MAX_QUOTE_WORDS = 30;
 export const MAX_ATTEMPTS = 2;
+/** Hash of this file, so a log says which version of the rules checked it. */
+export const RULES_SHA256 = createHash("sha256").update(readFileSync(fileURLToPath(import.meta.url))).digest("hex");
 const TICKET_ID = /^T-\d{3}$/;
 
 /** Folds curly quotes and whitespace so copy-paste noise is not a rejection. */

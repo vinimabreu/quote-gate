@@ -142,3 +142,42 @@ test("verify.mjs says when a ticket was edited after its route, and only then", 
   assert.match(report, /\| T-012 \| needs-human \|  \| failed re-check: quote is not in the ticket[^|]*; the ticket file changed after this route \|/);
   assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
 });
+
+test("verify.mjs flags a route that has no accepted attempt in the log", () => {
+  const dir = sandbox();
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  run(dir, "route.mjs", ["T-020", "billing", "I was charged twice"]); // refused once
+  // Instead of a retry, a real quote written straight into routes.jsonl.
+  const routes = path.join(dir, "out", "routes.jsonl");
+  const forged = { ticket: "T-020", queue: "billing", quote: "the numbers on my December statement are about twice what Mrs. Claus approved", attempt: 2 };
+  writeFileSync(routes, `${readFileSync(routes, "utf8")}${JSON.stringify(forged)}\n`);
+  assert.equal(run(dir, "verify.mjs").status, 0);
+  const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
+  assert.match(report, /\| T-020 \| billing \| [^|]+ \| no accepted attempt in the log \|/);
+  assert.match(report, /\| T-005 \| outage \| [^|]+ \|  \|/);
+});
+
+test("verify.mjs finds the accepted attempt when the gate trimmed the quote", () => {
+  const dir = sandbox();
+  run(dir, "route.mjs", ["T-020", "billing", "I was charged twice"]);
+  run(dir, "route.mjs", ["T-020", "billing", "'the numbers on my December statement are about twice what Mrs. Claus approved.'"]);
+  run(dir, "verify.mjs");
+  const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
+  assert.match(report, /\| T-020 \| billing \| [^|]+ \| accepted on the second quote \|/);
+});
+
+test("the log records the hash of gate.mjs, and verify.mjs says when it changed", () => {
+  const dir = sandbox();
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
+  const hash = createHash("sha256").update(readFileSync(path.join(SKILL, "gate.mjs"))).digest("hex");
+  assert.equal(jsonl(path.join(dir, "out", "attempts.jsonl"))[0].rules_sha256, hash);
+  const file = path.join(dir, "out", "routes.jsonl");
+  const [first, second] = jsonl(file);
+  assert.equal(first.rules_sha256, hash);
+  writeFileSync(file, `${JSON.stringify({ ...first, rules_sha256: "0".repeat(64) })}\n${JSON.stringify(second)}\n`);
+  run(dir, "verify.mjs");
+  const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
+  assert.match(report, /\| T-005 \| outage \| [^|]+ \| gate.mjs changed after this route \|/);
+  assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
+});
