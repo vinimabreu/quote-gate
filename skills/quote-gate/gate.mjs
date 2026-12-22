@@ -1,5 +1,6 @@
 // The gate: a route is accepted only when its quote is really in the ticket.
 // Pure functions plus two small loaders. No dependencies.
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -30,6 +31,7 @@ export function wordCount(text) {
  * A ticket file: "# T-001: subject", then From:/Date: lines, then the body.
  * The From:/Date: lines are not evidence; subject and body are, each on its own,
  * so a quote cannot run from the end of the subject into the body.
+ * sha256 is the hash of the whole file, so a later edit can be told from a bad quote.
  */
 export function parseTicket(id, raw) {
   const lines = String(raw).split(/\r?\n/);
@@ -41,7 +43,8 @@ export function parseTicket(id, raw) {
   while (i < lines.length && (/^(From|Date):/.test(lines[i]) || lines[i].trim() === "")) i++;
   const subject = m[2].trim();
   const body = lines.slice(i).join("\n").trim();
-  return { id, subject, body, evidence: [normalize(subject), normalize(body)] };
+  const sha256 = createHash("sha256").update(String(raw)).digest("hex");
+  return { id, subject, body, sha256, evidence: [normalize(subject), normalize(body)] };
 }
 
 export function loadTickets(dir) {

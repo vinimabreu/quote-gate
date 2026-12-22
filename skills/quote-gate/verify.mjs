@@ -30,6 +30,12 @@ for (const a of attempts) {
   }
 }
 
+// A route recorded with a hash that no longer matches means the ticket file was edited since.
+// Routes without a hash (older logs) are checked as before.
+const edited = (r) =>
+  r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 ? "the ticket file changed after this route" : "";
+const join = (...parts) => parts.filter(Boolean).join("; ");
+
 const final = new Map();
 const routed = new Set();
 for (const r of routes) {
@@ -37,19 +43,19 @@ for (const r of routes) {
     // Only the gate sends a ticket here without a quote, and only after MAX_ATTEMPTS rejections.
     const n = rejections.get(r.ticket) ?? 0;
     const note = n >= MAX_ATTEMPTS ? `gate rejected ${n} quotes` : `failed re-check: only ${n} rejected quotes on record`;
-    final.set(r.ticket, { queue: "needs-human", quote: null, note });
+    final.set(r.ticket, { queue: "needs-human", quote: null, note: join(note, edited(r)) });
     routed.add(r.ticket);
     continue;
   }
   const reasons = checkRoute(r, { tickets, queues, routed });
   if (reasons.length) {
     if (tickets.has(r.ticket) && !routed.has(r.ticket)) {
-      final.set(r.ticket, { queue: "needs-human", quote: null, note: `failed re-check: ${reasons.join("; ")}` });
+      final.set(r.ticket, { queue: "needs-human", quote: null, note: join(`failed re-check: ${reasons.join("; ")}`, edited(r)) });
       routed.add(r.ticket);
     }
     continue;
   }
-  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: rejections.has(r.ticket) ? "accepted on the second quote" : "" });
+  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: join(rejections.has(r.ticket) && "accepted on the second quote", edited(r)) });
   routed.add(r.ticket);
 }
 for (const id of tickets.keys()) {

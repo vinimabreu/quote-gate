@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -96,4 +97,48 @@ test("verify.mjs only counts a rejection that the gate really gives", () => {
   const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
   assert.match(report, /\| T-002 \| needs-human \|  \| failed re-check: only 0 rejected quotes on record \|/);
   assert.match(report, /3 proposed routes, 0 rejected by the gate/);
+});
+
+test("route.mjs marks the attempt that follows an unknown ticket id, without using up a try", () => {
+  const dir = sandbox();
+  const quote = "The stitching machine for the teddy bears jams about every 20 minutes";
+  run(dir, "route.mjs", ["T-07", "toy-line", quote]);
+  run(dir, "route.mjs", ["T-017", "toy-line", quote]);
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  const attempts = jsonl(path.join(dir, "out", "attempts.jsonl"));
+  assert.deepEqual(attempts.map((a) => [a.ticket, a.attempt, a.after_unknown_id]), [
+    ["T-07", 1, undefined],
+    ["T-017", 1, "T-07"],
+    ["T-005", 1, undefined],
+  ]);
+});
+
+test("route.mjs records the hash of the ticket file, and none for an unknown id", () => {
+  const dir = sandbox();
+  run(dir, "route.mjs", ["T-07", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  const hash = createHash("sha256").update(readFileSync(path.join(dir, "tickets", "T-005.md"))).digest("hex");
+  const attempts = jsonl(path.join(dir, "out", "attempts.jsonl"));
+  assert.deepEqual(attempts.map((a) => a.ticket_sha256), [undefined, hash]);
+  assert.equal(jsonl(path.join(dir, "out", "routes.jsonl"))[0].ticket_sha256, hash);
+});
+
+test("verify.mjs says when a ticket was edited after its route, and only then", () => {
+  const dir = sandbox();
+  run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
+  run(dir, "route.mjs", ["T-012", "needs-human", "my password stopped working this morning"]);
+  run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
+  const edit = (id, change) => {
+    const file = path.join(dir, "tickets", `${id}.md`);
+    const before = readFileSync(file, "utf8");
+    assert.notEqual(change(before), before);
+    writeFileSync(file, change(before));
+  };
+  edit("T-005", (s) => `${s}\nStill down.\n`); // the quote is still there
+  edit("T-012", (s) => s.replace("stopped working", "broke")); // the quote is gone
+  assert.equal(run(dir, "verify.mjs").status, 0);
+  const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
+  assert.match(report, /\| T-005 \| outage \| [^|]+ \| the ticket file changed after this route \|/);
+  assert.match(report, /\| T-012 \| needs-human \|  \| failed re-check: quote is not in the ticket[^|]*; the ticket file changed after this route \|/);
+  assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
 });

@@ -12,9 +12,9 @@ A triage agent can pick a queue and then write a reason that sounds right. The r
 
 1. The agent reads a ticket and picks one of seven queues from `queues.json`.
 2. It runs `node skills/quote-gate/route.mjs <ticket> <queue> "<quote>"`.
-3. `route.mjs` checks the quote and prints `ACCEPTED`, or `REJECTED` with the reason. Every checked attempt goes to `out/attempts.jsonl` (a usage error or a ticket that is already routed stops before the check) and every accepted route to `out/routes.jsonl`.
+3. `route.mjs` checks the quote and prints `ACCEPTED`, or `REJECTED` with the reason. Every checked attempt goes to `out/attempts.jsonl` (a usage error or a ticket that is already routed stops before the check) and every accepted route to `out/routes.jsonl`. Both carry the SHA-256 of the ticket file as it was at that moment.
 4. A ticket gets two tries. After a second rejection the gate sends it to `needs-human` by itself.
-5. At the end, `verify.mjs` re-checks every route from the files, without trusting `route.mjs` or the agent, and writes `out/report.md` plus one file per queue. A ticket in `needs-human` without a quote only counts as sent by the gate when `out/attempts.jsonl` holds two rejections of it, and each one is a rejection the gate gives again when it re-checks that quote.
+5. At the end, `verify.mjs` re-checks every route from the files, without trusting `route.mjs` or the agent, and writes `out/report.md` plus one file per queue. A ticket in `needs-human` without a quote only counts as sent by the gate when `out/attempts.jsonl` holds two rejections of it, and each one is a rejection the gate gives again when it re-checks that quote. If a ticket file changed after its route, the report says so, so an edited ticket is not mistaken for an invented quote. The hash shows that the text changed; it does not keep the old text.
 
 The gate rejects a quote when:
 
@@ -64,6 +64,7 @@ Notes on the runs:
 - Between runs 4 and 5, `route.mjs` got a clearer message for an unknown ticket id. Before that it said the ticket would go to `needs-human`, which was not true.
 - After the 8 runs, the gate was tightened to match whole words and to check the subject and the body separately. Before that it compared plain text, and it would have accepted a cut word like "we ordered 4" against "we ordered 40". `npm test` replays all 162 recorded attempts through the current gate and gets the same verdict and the same reasons for every one. The messages the agent sees did not change.
 - Also after the runs, `verify.mjs` started counting rejections from `out/attempts.jsonl`, checking each one again, instead of trusting the route records. It produces the same 8 reports.
+- Later, the log got two more fields: `ticket_sha256`, and `after_unknown_id` on the attempt that comes right after an unknown ticket id. `attempt` counts tries under the id as typed, so in run 4 both `T-07` and the corrected `T-017` are saved as attempt 1. Counted by ticket, 158 of 160 routes were accepted on the first try and the other 2 on the second. The recorded runs were made before these fields and are unchanged.
 
 ## Run it
 
@@ -75,7 +76,7 @@ node skills/quote-gate/route.mjs T-004 toy-line "one wooden train in five comes 
 node skills/quote-gate/verify.mjs
 ```
 
-`npm test` runs 33 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
+`npm test` runs 36 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
 
 ### With OpenClaw
 

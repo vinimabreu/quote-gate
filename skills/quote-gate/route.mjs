@@ -2,6 +2,7 @@
 // Proposes one route. Usage, from the folder that holds tickets/ and queues.json:
 //   node skills/quote-gate/route.mjs <ticket-id> <queue> <quote...>
 // Accepted routes go to out/routes.jsonl. Every attempt goes to out/attempts.jsonl.
+// Both records carry the hash of the ticket file as it was when the quote was checked.
 // After MAX_ATTEMPTS rejected quotes the ticket is sent to needs-human.
 import { appendFileSync, mkdirSync } from "node:fs";
 import path from "node:path";
@@ -24,7 +25,13 @@ const routesFile = path.join(outDir, "routes.jsonl");
 const attemptsFile = path.join(outDir, "attempts.jsonl");
 const routes = readJsonl(routesFile);
 const routed = new Set(routes.map((r) => r.ticket));
-const rejectedBefore = readJsonl(attemptsFile).filter((a) => a.ticket === ticket && a.verdict === "rejected").length;
+const attempts = readJsonl(attemptsFile);
+const rejectedBefore = attempts.filter((a) => a.ticket === ticket && a.verdict === "rejected").length;
+// "attempt" counts tries under the id as typed. When the line before was refused for an unknown
+// id, this one keeps that id, so a fixed typo is not read as a clean first try.
+const last = attempts.at(-1);
+const afterUnknown = last?.verdict === "rejected" && !tickets.has(last.ticket) ? { after_unknown_id: last.ticket } : {};
+const hash = tickets.has(ticket) ? { ticket_sha256: tickets.get(ticket).sha256 } : {};
 const at = new Date().toISOString();
 const write = (file, record) => appendFileSync(file, `${JSON.stringify(record)}\n`);
 
@@ -35,10 +42,10 @@ if (routed.has(ticket)) {
 
 const reasons = checkRoute({ ticket, queue, quote }, { tickets, queues, routed });
 const attempt = rejectedBefore + 1;
-write(attemptsFile, { ticket, queue, quote, attempt, verdict: reasons.length ? "rejected" : "accepted", reasons, at });
+write(attemptsFile, { ticket, queue, quote, attempt, verdict: reasons.length ? "rejected" : "accepted", reasons, ...afterUnknown, ...hash, at });
 
 if (reasons.length === 0) {
-  write(routesFile, { ticket, queue, quote: trimQuote(quote), attempt, at });
+  write(routesFile, { ticket, queue, quote: trimQuote(quote), attempt, ...hash, at });
   console.log(`ACCEPTED ${ticket} -> ${queue}`);
   process.exit(0);
 }
@@ -50,7 +57,7 @@ if (!tickets.has(ticket)) {
 }
 
 if (attempt >= MAX_ATTEMPTS) {
-  write(routesFile, { ticket, queue: "needs-human", quote: null, attempt, at, reason: `gate rejected ${attempt} quotes` });
+  write(routesFile, { ticket, queue: "needs-human", quote: null, attempt, ...hash, at, reason: `gate rejected ${attempt} quotes` });
   console.log(`REJECTED ${ticket}: ${reasons.join("; ")}.`);
   console.log(`${ticket} goes to needs-human. Move on to the next ticket.`);
   process.exit(1);
