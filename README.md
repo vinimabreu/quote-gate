@@ -53,7 +53,7 @@ Judgment is measured separately, by comparing each run with the reference routin
 
 From each run's OpenClaw session log: tool calls are the calls the model issued, failed tool calls are the ones whose result came back as an error, and time runs from the task message to the final reply.
 
-| Run | Same queue as the reference | Gate rejections | Tool calls | Failed tool calls | Time |
+| Run | Same queue as my reference | Gate rejections | Tool calls | Failed tool calls | Time |
 |---|---|---|---|---|---|
 | 1 | 20/20 | 0 | 44 | 1 | 47 s |
 | 2 | 20/20 | 0 | 50 | 7 | 50 s |
