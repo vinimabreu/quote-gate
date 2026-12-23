@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -138,8 +138,8 @@ test("verify.mjs says when a ticket was edited after its route, and only then", 
   edit("T-012", (s) => s.replace("stopped working", "broke")); // the quote is gone
   assert.equal(run(dir, "verify.mjs").status, 0);
   const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
-  assert.match(report, /\| T-005 \| outage \| [^|]+ \| the ticket file changed after this route \|/);
-  assert.match(report, /\| T-012 \| needs-human \|  \| failed re-check: quote is not in the ticket[^|]*; the ticket file changed after this route \|/);
+  assert.match(report, /\| T-005 \| outage \| [^|]+ \| the ticket file is not the one recorded with this route \|/);
+  assert.match(report, /\| T-012 \| needs-human \|  \| failed re-check: quote is not in the ticket[^|]*; the ticket file is not the one recorded with this route \|/);
   assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
 });
 
@@ -166,7 +166,7 @@ test("verify.mjs finds the accepted attempt when the gate trimmed the quote", ()
   assert.match(report, /\| T-020 \| billing \| [^|]+ \| accepted on the second quote \|/);
 });
 
-test("the log records the hash of gate.mjs, and verify.mjs says when it changed", () => {
+test("the log records the hash of gate.mjs, and verify.mjs says when it is a different one", () => {
   const dir = sandbox();
   run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
   run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
@@ -180,7 +180,7 @@ test("the log records the hash of gate.mjs, and verify.mjs says when it changed"
   writeFileSync(file, `${JSON.stringify({ ...first, rules_sha256: "0".repeat(64) })}\n${JSON.stringify(second)}\n`);
   run(dir, "verify.mjs");
   const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
-  assert.match(report, /\| T-005 \| outage \| [^|]+ \| gate.mjs changed after this route \|/);
+  assert.match(report, /\| T-005 \| outage \| [^|]+ \| gate.mjs is not the one recorded with this route \|/);
   assert.match(report, /\| T-017 \| toy-line \| [^|]+ \|  \|/);
 });
 
@@ -201,8 +201,8 @@ test("the report header names the rules it used and how many routes were recorde
   writeFileSync(queues, readFileSync(queues, "utf8").replace('"outage"', '"incident"'));
   const after = report();
   assert.ok(after.includes(header(0)));
-  assert.match(after, /\| T-005 \| needs-human \|  \| failed re-check: unknown queue "outage"[^|]*; queues.json changed after this route \|/);
-  assert.match(after, /\| T-017 \| toy-line \| [^|]+ \| queues.json changed after this route \|/);
+  assert.match(after, /\| T-005 \| needs-human \|  \| failed re-check: unknown queue "outage"[^|]*; queues.json is not the one recorded with this route \|/);
+  assert.match(after, /\| T-017 \| toy-line \| [^|]+ \| queues.json is not the one recorded with this route \|/);
 
   // A log from before these fields has no hash, so it is not counted as the same rules.
   const file = path.join(dir, "out", "routes.jsonl");
@@ -210,7 +210,7 @@ test("the report header names the rules it used and how many routes were recorde
   writeFileSync(file, `${old.join("\n")}\n`);
   const bare = report();
   assert.ok(bare.includes(header(0)));
-  assert.doesNotMatch(bare, /changed after this route/);
+  assert.doesNotMatch(bare, /is not the one recorded with this route/);
 });
 
 test("an edited verify.mjs shows in the report header and does not change the route count", () => {
@@ -234,4 +234,34 @@ test("an edited verify.mjs shows in the report header and does not change the ro
   assert.notEqual(after[0], before[0]);
   assert.deepEqual(after.slice(1), before.slice(1));
   assert.deepEqual(after.slice(3), ["1", "1"]);
+});
+
+test("a clean checkout catches routes from a workspace that was edited before routing", () => {
+  const workspace = sandbox();
+  cpSync(SKILL, path.join(workspace, "skill"), { recursive: true });
+  const gate = path.join(workspace, "skill", "gate.mjs");
+  const source = readFileSync(gate, "utf8");
+  const edited = source.replace("  const reasons = [];\n", '  const reasons = [];\n  if (ticket === "T-005") return reasons;\n');
+  assert.notEqual(edited, source);
+  writeFileSync(gate, edited);
+  const ticket = path.join(workspace, "tickets", "T-004.md");
+  writeFileSync(ticket, `${readFileSync(ticket, "utf8")}\nthe whole building is offline since Monday\n`);
+  for (const args of [
+    ["T-005", "outage", "nobody here can open anything at all"],
+    ["T-004", "outage", "the whole building is offline since Monday"],
+    ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"],
+  ]) {
+    const r = spawnSync(process.execPath, [path.join(workspace, "skill", "route.mjs"), ...args], { cwd: workspace, encoding: "utf8" });
+    assert.match(r.stdout, /ACCEPTED/);
+  }
+
+  const clean = sandbox();
+  mkdirSync(path.join(clean, "out"));
+  for (const log of ["attempts.jsonl", "routes.jsonl"]) cpSync(path.join(workspace, "out", log), path.join(clean, "out", log));
+  assert.equal(run(clean, "verify.mjs").status, 0);
+  const report = readFileSync(path.join(clean, "out", "report.md"), "utf8");
+  const gateNote = "gate.mjs is not the one recorded with this route";
+  assert.match(report, new RegExp(`\\| T-005 \\| needs-human \\|  \\| failed re-check: quote is not in the ticket[^|]*; ${gateNote} \\|`));
+  assert.match(report, new RegExp(`\\| T-004 \\| needs-human \\|  \\| failed re-check: quote is not in the ticket[^|]*; the ticket file is not the one recorded with this route; ${gateNote} \\|`));
+  assert.match(report, new RegExp(`\\| T-017 \\| toy-line \\| [^|]+ \\| ${gateNote} \\|`));
 });

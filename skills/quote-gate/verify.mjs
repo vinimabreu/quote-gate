@@ -34,15 +34,16 @@ for (const a of attempts) {
   }
 }
 
-// A route recorded with a hash that no longer matches means the ticket file was edited since.
+// A hash that does not match means this ticket file is not the one the route was recorded with:
+// it was edited since, or the log comes from another workspace.
 // Routes without a hash (older logs) are checked as before.
 // The same goes for the rules, which are gate.mjs plus the queue names in queues.json.
 const join = (...parts) => parts.filter(Boolean).join("; ");
-const changed = (r) =>
+const differs = (r) =>
   join(
-    r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 && "the ticket file changed after this route",
-    r.rules_sha256 && r.rules_sha256 !== RULES_SHA256 && "gate.mjs changed after this route",
-    r.queues_sha256 && r.queues_sha256 !== queuesHash && "queues.json changed after this route",
+    r.ticket_sha256 && r.ticket_sha256 !== tickets.get(r.ticket)?.sha256 && "the ticket file is not the one recorded with this route",
+    r.rules_sha256 && r.rules_sha256 !== RULES_SHA256 && "gate.mjs is not the one recorded with this route",
+    r.queues_sha256 && r.queues_sha256 !== queuesHash && "queues.json is not the one recorded with this route",
   );
 
 // route.mjs logs an accepted attempt for every route it accepts. A route without one was not
@@ -61,19 +62,19 @@ for (const r of routes) {
     // Only the gate sends a ticket here without a quote, and only after MAX_ATTEMPTS rejections.
     const n = rejections.get(r.ticket) ?? 0;
     const note = n >= MAX_ATTEMPTS ? `gate rejected ${n} quotes` : `failed re-check: only ${n} rejected quotes on record`;
-    final.set(r.ticket, { queue: "needs-human", quote: null, note: join(note, changed(r)) });
+    final.set(r.ticket, { queue: "needs-human", quote: null, note: join(note, differs(r)) });
     routed.add(r.ticket);
     continue;
   }
   const reasons = checkRoute(r, { tickets, queues, routed });
   if (reasons.length) {
     if (tickets.has(r.ticket) && !routed.has(r.ticket)) {
-      final.set(r.ticket, { queue: "needs-human", quote: null, note: join(`failed re-check: ${reasons.join("; ")}`, changed(r)) });
+      final.set(r.ticket, { queue: "needs-human", quote: null, note: join(`failed re-check: ${reasons.join("; ")}`, differs(r)) });
       routed.add(r.ticket);
     }
     continue;
   }
-  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: join(history(r), changed(r)) });
+  final.set(r.ticket, { queue: r.queue, quote: r.quote, note: join(history(r), differs(r)) });
   routed.add(r.ticket);
 }
 for (const id of tickets.keys()) {
