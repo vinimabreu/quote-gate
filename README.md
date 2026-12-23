@@ -92,7 +92,7 @@ node skills/quote-gate/route.mjs T-004 toy-line "one wooden train in five comes 
 node skills/quote-gate/verify.mjs
 ```
 
-`npm test` runs 40 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
+`npm test` runs 42 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
 
 ### With OpenClaw
 
