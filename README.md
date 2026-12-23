@@ -32,10 +32,13 @@ The agent can also edit `verify.mjs`, `gate.mjs`, `queues.json` or a ticket in i
 
 ```sh
 git clone https://github.com/vinimabreu/quote-gate clean
+git -C clean checkout <commit>
 mkdir clean/out
 cp <workspace>/out/attempts.jsonl <workspace>/out/routes.jsonl clean/out/
 cd clean && node skills/quote-gate/verify.mjs
 ```
+
+`<commit>` is the one the agent's workspace started from. Note it down before the agent runs. On any other commit, the report can say a file is not the one recorded with a route when nobody edited anything, because the repo itself changed in between. `verify.mjs` writes its report to `clean/out/`, so keep that folder writable for you, and not for the agent.
 
 The scripts, queues and tickets then come from the repo. With your own tickets, copy `tickets/` and `queues.json` from your source, never from the workspace. This catches an invented quote even when the workspace was edited, and the report says which routes were recorded with a different ticket file, `gate.mjs` or `queues.json`. The logs still come from the agent, who can also edit the recorded hashes, so it does not prove who wrote a line.
 
