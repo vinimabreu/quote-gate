@@ -1,0 +1,2 @@
+# The logs store file hashes, so every checkout needs the same bytes: LF, on Windows too.
+* text=auto eol=lf
