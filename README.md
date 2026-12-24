@@ -42,6 +42,16 @@ cd clean && node skills/quote-gate/verify.mjs
 
 The scripts, queues and tickets then come from the repo. With your own tickets, copy `tickets/` and `queues.json` from your source, never from the workspace. This catches an invented quote even when the workspace was edited, and the report says which routes were recorded with a different ticket file, `gate.mjs` or `queues.json`. The logs still come from the agent, who can also edit the recorded hashes, so it does not prove who wrote a line.
 
+When the report says `gate.mjs` is not the one recorded with a route, this lists the hash of every version in the repo, to compare with `rules_sha256` in `out/routes.jsonl`:
+
+```sh
+git log --all --format=%h -- skills/quote-gate/gate.mjs | while read c; do
+  echo "$c $(git show "${c}:skills/quote-gate/gate.mjs" | shasum -a 256)"
+done
+```
+
+A match tells you which commit that version came from, not that the route passes its rules. To know that, check out that commit and run `verify.mjs` again. No match means the file was edited, or written with other line endings.
+
 The gate proves that the quote is real. It does not prove that the route is right. It would accept both of these:
 
 - T-012 to `access` with "my password stopped working this morning and the reset link says it expired". The quote is real, but T-012 also reports a wrong invoice, so it belongs in `needs-human`.
