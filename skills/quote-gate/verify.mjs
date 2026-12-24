@@ -85,6 +85,8 @@ const order = Object.keys(queues);
 const byQueue = Object.fromEntries(order.map((q) => [q, []]));
 for (const [id, f] of [...final].sort()) byQueue[f.queue].push({ id, ...f });
 
+// Counted from the hashes in the log, which whoever can write to out/ can edit, so the header
+// says it is the log's claim.
 const sameRules = routes.filter((r) => r.rules_sha256 === RULES_SHA256 && r.queues_sha256 === queuesHash).length;
 const cell = (s) => String(s ?? "").replace(/\|/g, "\\|");
 const lines = [
@@ -92,7 +94,7 @@ const lines = [
   "",
   `${tickets.size} tickets. ${attempts.length} proposed routes, ${rejected.length} rejected by the gate.`,
   "",
-  `Re-checked by verify.mjs \`${verifyHash.slice(0, 12)}\` with gate.mjs \`${RULES_SHA256.slice(0, 12)}\` and queues.json \`${queuesHash.slice(0, 12)}\`. ${sameRules} of ${routes.length} routes were recorded with the same gate.mjs and queues.json.`,
+  `Re-checked by verify.mjs \`${verifyHash.slice(0, 12)}\` with gate.mjs \`${RULES_SHA256.slice(0, 12)}\` and queues.json \`${queuesHash.slice(0, 12)}\`. The log says ${sameRules} of ${routes.length} routes were recorded with the same gate.mjs and queues.json.`,
   "",
   "| Queue | Tickets |",
   "|---|---|",

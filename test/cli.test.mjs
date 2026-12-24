@@ -192,7 +192,7 @@ test("the report header names the rules it used and how many routes were recorde
     assert.equal(run(dir, "verify.mjs").status, 0);
     return readFileSync(path.join(dir, "out", "report.md"), "utf8");
   };
-  const header = (n) => `Re-checked by verify.mjs \`${short(path.join(SKILL, "verify.mjs"))}\` with gate.mjs \`${short(path.join(SKILL, "gate.mjs"))}\` and queues.json \`${short(queues)}\`. ${n} of 2 routes were recorded with the same gate.mjs and queues.json.`;
+  const header = (n) => `Re-checked by verify.mjs \`${short(path.join(SKILL, "verify.mjs"))}\` with gate.mjs \`${short(path.join(SKILL, "gate.mjs"))}\` and queues.json \`${short(queues)}\`. The log says ${n} of 2 routes were recorded with the same gate.mjs and queues.json.`;
   run(dir, "route.mjs", ["T-005", "outage", "nobody on floors 1 to 3 can load the Toy Ledger"]);
   run(dir, "route.mjs", ["T-017", "toy-line", "The stitching machine for the teddy bears jams about every 20 minutes"]);
   assert.ok(report().includes(header(2)));
@@ -222,7 +222,7 @@ test("an edited verify.mjs shows in the report header and does not change the ro
     const r = spawnSync(process.execPath, [verify], { cwd: dir, encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
     const report = readFileSync(path.join(dir, "out", "report.md"), "utf8");
-    const m = /by verify\.mjs `(\w{12})` with gate\.mjs `(\w{12})` and queues\.json `(\w{12})`\. (\d+) of (\d+) routes/.exec(report);
+    const m = /by verify\.mjs `(\w{12})` with gate\.mjs `(\w{12})` and queues\.json `(\w{12})`\. The log says (\d+) of (\d+) routes/.exec(report);
     assert.ok(m, report);
     return m.slice(1);
   };
