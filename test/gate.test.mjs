@@ -86,6 +86,41 @@ test("a quote must match whole words: a cut number or word is not in the ticket"
   assert.deepEqual(checkRoute({ ticket: "T-014", queue: "outage", quote: "All the label printers on every floor went offline at 10:15" }, ctx()), []);
 });
 
+test("a quote cannot cut a number in two, even where the cut falls between words", () => {
+  const cut = ["quote cuts a number in two; copy the whole number, as the ticket has it"];
+  const check = (body, quote) => {
+    const ticket = parseTicket("T-001", `# T-001: Drywall order\nFrom: a made-up crew\n\n${body}`);
+    return checkRoute({ ticket: "T-001", queue: "billing", quote }, { tickets: new Map([["T-001", ticket]]), queues });
+  };
+  const amounts = [
+    "4 1/2", "4 \u00bd", "4 and a half", "4 and 1/2", "4 000", "4 to 6", "4 or 5", "4 - 6", "4 \u2013 6", "4\u20136",
+    "4 x 8", "4 by 8", "4 dozen", "4 hundred", "4%", "4 %", "4 percent", "4 to $6",
+  ];
+  for (const amount of amounts) {
+    const body = `The crew needs to replace ${amount} sheets of drywall in the hall.`;
+    assert.deepEqual(check(body, "crew needs to replace 4"), cut, amount);
+    assert.deepEqual(check(body, `crew needs to replace ${amount}`), [], amount);
+    assert.deepEqual(check(body, `${amount} sheets of drywall in the hall`), [], amount);
+  }
+  // The other end of the number, at the start of the quote.
+  for (const [amount, tail] of [["4 1/2", "1/2"], ["4 000", "000"], ["4 to 6", "6"], ["4\u20136", "6"], ["4 to $6", "6"], ["4 dozen", "dozen"]]) {
+    assert.deepEqual(check(`Please replace ${amount} sheets of drywall.`, `${tail} sheets of drywall`), cut, amount);
+  }
+  // A number that ends where the quote ends is whole, whatever comes next in the sentence.
+  for (const rest of [" sheets of drywall", " with the back wheels", " and 5 doors", " by noon", " to the hall", ", 6 doors", ". 6 doors", ""]) {
+    assert.deepEqual(check(`The crew needs to replace 4${rest}`, "crew needs to replace 4"), [], rest);
+  }
+  // The price: next to another number, "to", "by" and a space always count as the same one.
+  for (const [body, quote] of [
+    ["Deliver 4 by 5 PM today.", "deliver 4"], ["Please cut the order from 40 to 4.", "cut the order from 40"],
+    ["We cancelled it on December 10 2026.", "cancelled it on December 10"],
+  ]) {
+    assert.equal(check(body, quote).at(-1), cut[0], quote);
+  }
+  // One whole copy of the quote is enough, even if another place in the ticket has more to the number.
+  assert.deepEqual(check("We ordered a box of 4 dozen. We ordered a box of 4.", "ordered a box of 4"), []);
+});
+
 test("a quote cannot run from the end of the subject into the body", () => {
   const t = tickets.get("T-005");
   const crossing = `${t.subject.split(" ").slice(-3).join(" ")} ${t.body.split(" ").slice(0, 3).join(" ")}`;

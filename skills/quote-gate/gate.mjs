@@ -72,16 +72,29 @@ export function loadQueues(file) {
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WORD_CHAR = /[\p{L}\p{N}]/u;
 
+// What a number can go on with after a space or a dash: "4 1/2", "4 to 6", "4 dozen", "4%".
+const RANGE = "(?:to|or|by|x|[-\\u2013\\u2014\\u00d7])";
+const MULTIPLE = "(?:dozen|hundred|thousand|million|billion|percent|per cent)";
+const FRACTION = "and (?:an? (?:half|third|quarter)|\\p{N}+/\\p{N})";
+const NUMBER_GOES_ON = `(?! ?%| \\p{N}| ?${RANGE} ?\\p{Sc}?\\p{N}| (?:${MULTIPLE}|${FRACTION})(?!\\p{L}))`;
+const NUMBER_BEFORE = `(?<!\\p{N} )(?<!\\p{N} ?${RANGE} ?\\p{Sc}?)`;
+const STARTS_IN_NUMBER = new RegExp(`^(?:\\p{N}|${MULTIPLE}(?!\\p{L}))`, "iu");
+const ENDS_IN_NUMBER = /\p{N}$/u;
+
 /**
  * True when the quote appears in the text as whole words: "we ordered 4" is not in
  * "we ordered 40", and "10" is not in "10:15". Letter case is ignored.
+ * With wholeNumbers, a number written in digits cannot be cut between words either:
+ * "we ordered 4" is not in "we ordered 4 dozen" or "we ordered 4 to 6".
  */
-export function containsQuote(text, quote) {
+export function containsQuote(text, quote, { wholeNumbers = false } = {}) {
   // A quote longer than the text cannot be in it, and skipping it keeps the regex small.
   if (!quote || quote.length > text.length) return false;
   const before = WORD_CHAR.test(quote[0]) ? "(?<![\\p{L}\\p{N}])(?<![\\p{L}\\p{N}][-'.,:/])" : "";
   const after = WORD_CHAR.test(quote[quote.length - 1]) ? "(?![\\p{L}\\p{N}])(?![-'.,:/][\\p{L}\\p{N}])" : "";
-  return new RegExp(`${before}${escape(quote)}${after}`, "iu").test(text);
+  const start = wholeNumbers && STARTS_IN_NUMBER.test(quote) ? NUMBER_BEFORE : "";
+  const end = wholeNumbers && ENDS_IN_NUMBER.test(quote) ? NUMBER_GOES_ON : "";
+  return new RegExp(`${before}${start}${escape(quote)}${after}${end}`, "iu").test(text);
 }
 
 /** True when the quote names the destination queue: circular evidence. */
@@ -106,8 +119,11 @@ export function checkRoute({ ticket, queue, quote }, { tickets, queues, routed =
   const n = wordCount(q);
   if (n < MIN_QUOTE_WORDS) reasons.push(`quote has ${n} words; use ${MIN_QUOTE_WORDS} to ${MAX_QUOTE_WORDS}`);
   if (n > MAX_QUOTE_WORDS) reasons.push(`quote has ${n} words; use ${MIN_QUOTE_WORDS} to ${MAX_QUOTE_WORDS}`);
-  if (t && n > 0 && !t.evidence.some((text) => containsQuote(text, q))) {
+  const isIn = (options) => t.evidence.some((text) => containsQuote(text, q, options));
+  if (t && n > 0 && !isIn()) {
     reasons.push("quote is not in the ticket; copy the words exactly, without paraphrasing");
+  } else if (t && n > 0 && !isIn({ wholeNumbers: true })) {
+    reasons.push("quote cuts a number in two; copy the whole number, as the ticket has it");
   }
   if (Object.hasOwn(queues, queue) && n > 0 && namesQueue(q, queue)) {
     reasons.push(`quote names the queue ${queue}; quote the problem, not a routing instruction`);

@@ -19,6 +19,7 @@ A triage agent can pick a queue and then write a reason that sounds right. The r
 The gate rejects a quote when:
 
 - it is not in the ticket's subject or body as whole words. The subject and the body are checked separately, and a cut word or number does not match: "we ordered 4" is not in "we ordered 40". Before comparing, the gate folds spacing, curly quotes and letter case, and trims quote marks and the characters `. , ; : ! ? -` at the two ends of the quote;
+- it cuts a number written in digits in two, even where the cut falls between words: "we ordered 4" is refused when the ticket says "4 1/2", "4 to 6", "4 dozen" or "4%". A unit is not part of the number, so "we ordered 4" passes for "4 pallets", and numbers written as words, like "four dozen", are not checked. It can also refuse a whole number that has another one right after it, like "cut the order from 40" when the ticket says "from 40 to 4". The agent then has to quote a few more words;
 - it has fewer than 4 words or more than 30;
 - it comes from the `From:` or `Date:` lines;
 - it names the queue it is supposed to justify, because "route this to outage" is an instruction, not a problem;
@@ -89,6 +90,7 @@ Notes on the runs:
 - Run 1 ran in this folder, and `test/reference-routes.json` was written here while it ran. Its session log shows no read of `test/`. Runs 2 to 8 ran in clean copies that held only `tickets/`, `skills/`, `queues.json` and `task.md`.
 - Between runs 4 and 5, `route.mjs` got a clearer message for an unknown ticket id. Before that it said the ticket would go to `needs-human`, which was not true.
 - After the 8 runs, the gate was tightened to match whole words and to check the subject and the body separately. Before that it compared plain text, and it would have accepted a cut word like "we ordered 4" against "we ordered 40". `npm test` replays all 162 recorded attempts through the current gate and gets the same verdict and the same reasons for every one. The messages the agent sees did not change.
+- Later still, the gate started refusing a quote that cuts a number between words, such as "we ordered 4" when the ticket says "4 dozen". That added one new message for the agent. No recorded quote does this, so the replay still gives the same verdicts and reasons.
 - Also after the runs, `verify.mjs` started counting rejections from `out/attempts.jsonl`, checking each one again, instead of trusting the route records. It produces the same 8 reports, except for the header line with the hashes, which was added later.
 - Later, the log got four more fields: `ticket_sha256`, `rules_sha256` (the hash of `gate.mjs`; an edited comment changes it too), `queues_sha256`, and `after_unknown_id` on the attempt that comes right after an unknown ticket id. `attempt` counts tries under the id as typed, so in run 4 both `T-07` and the corrected `T-017` are saved as attempt 1. Counted by ticket, 158 of 160 routes were accepted on the first try and the other 2 on the second. The recorded runs were made before these fields and are unchanged.
 
@@ -102,7 +104,7 @@ node skills/quote-gate/route.mjs T-004 toy-line "one wooden train in five comes 
 node skills/quote-gate/verify.mjs
 ```
 
-`npm test` runs 42 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
+`npm test` runs 43 tests: the gate rules, the command line, and the 8 recorded runs, including the replay of every recorded attempt.
 
 ### With OpenClaw
 
